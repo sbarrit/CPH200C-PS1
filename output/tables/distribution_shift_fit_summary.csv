@@ -1,0 +1,6 @@
+split_seed,selected_params,validation_auc_younger,n_train_younger,n_validation_younger,n_train_older
+2026,"{""classifier__C"": 0.1, ""classifier__class_weight"": null}",0.7008032128514057,9444,3212,51490
+2027,"{""classifier__C"": 0.1, ""classifier__class_weight"": null}",0.6945178942083438,9447,3212,51508
+2028,"{""classifier__C"": 0.1, ""classifier__class_weight"": null}",0.7016601459236544,9474,3238,51791
+2029,"{""classifier__C"": 0.1, ""classifier__class_weight"": null}",0.6693796058734276,9514,3278,51488
+2030,"{""classifier__C"": 0.1, ""classifier__class_weight"": null}",0.6833379027881133,9470,3168,51756

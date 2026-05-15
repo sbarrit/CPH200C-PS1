@@ -1,0 +1,16 @@
+split_seed,model_class,best_params,validation_auc,test_auc,n_train,n_validation,n_test
+2026,linear,"{""classifier__C"": 0.1, ""classifier__class_weight"": null}",0.6704550124529159,0.6640876450471169,60934,20395,20434
+2026,tree,"{""classifier__learning_rate"": 0.05, ""classifier__max_leaf_nodes"": 63}",0.677004126091769,0.6756022401099148,60934,20395,20434
+2026,neural,"{""classifier__alpha"": 0.001, ""classifier__hidden_layer_sizes"": [64]}",0.6698807837759173,0.665119099177133,60934,20395,20434
+2027,linear,"{""classifier__C"": 0.1, ""classifier__class_weight"": null}",0.6637255892225093,0.6612713213136312,60955,20307,20501
+2027,tree,"{""classifier__learning_rate"": 0.05, ""classifier__max_leaf_nodes"": 31}",0.6787185871004002,0.6761490971414227,60955,20307,20501
+2027,neural,"{""classifier__alpha"": 0.0001, ""classifier__hidden_layer_sizes"": [64]}",0.6685182442737286,0.6662491300137443,60955,20307,20501
+2028,linear,"{""classifier__C"": 0.1, ""classifier__class_weight"": ""balanced""}",0.6632775489153632,0.6671590840638472,61265,20245,20253
+2028,tree,"{""classifier__learning_rate"": 0.05, ""classifier__max_leaf_nodes"": 31}",0.6788159202333512,0.6770369707505758,61265,20245,20253
+2028,neural,"{""classifier__alpha"": 0.0001, ""classifier__hidden_layer_sizes"": [64, 32]}",0.6666188417060551,0.6704981973076286,61265,20245,20253
+2029,linear,"{""classifier__C"": 0.1, ""classifier__class_weight"": null}",0.6630084812593671,0.6720224829520738,61002,20341,20420
+2029,tree,"{""classifier__learning_rate"": 0.05, ""classifier__max_leaf_nodes"": 31}",0.6735151521712973,0.6771623795900668,61002,20341,20420
+2029,neural,"{""classifier__alpha"": 0.001, ""classifier__hidden_layer_sizes"": [64, 32]}",0.6705326124586843,0.6766479408526846,61002,20341,20420
+2030,linear,"{""classifier__C"": 0.1, ""classifier__class_weight"": null}",0.6595526374295008,0.6658310249475975,61226,20196,20341
+2030,tree,"{""classifier__learning_rate"": 0.05, ""classifier__max_leaf_nodes"": 63}",0.6748148526790289,0.6780918804432587,61226,20196,20341
+2030,neural,"{""classifier__alpha"": 0.0001, ""classifier__hidden_layer_sizes"": [64, 32]}",0.6655663002875245,0.6690047116616362,61226,20196,20341

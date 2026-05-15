@@ -1,0 +1,2 @@
+comparison,mean,std,ci_lower,ci_upper,n_seeds
+older_minus_younger_test_auc,-0.08731280781453735,0.0197671941454776,-0.1118570211304811,-0.0627685944985936,5

@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+.DS_Store
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# Regenerable outputs
+output/results/
+output/logs/
+output/audit/
+
+# Raw data zip (instructions in README to redownload)
+input/*.zip
+
+# LaTeX build artifacts
+manuscript/*.aux
+manuscript/*.log
+manuscript/*.out
+manuscript/*.toc
+texput.log
+
+# Secrets (never committed)
+.env
+.env.local

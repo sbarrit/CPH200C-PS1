@@ -1,0 +1,4 @@
+model_name,prompt_format,n_prompts,n_success,n_parseable,accuracy,auc,sensitivity,specificity
+Qwen/Qwen2.5-7B-Instruct,clinical_vignette,500,500,500,0.852,0.6257641570141571,0.17857142857142858,0.9369369369369369
+Qwen/Qwen2.5-7B-Instruct,natural_language,500,500,500,0.482,0.5559041184041184,0.6428571428571429,0.4617117117117117
+Qwen/Qwen2.5-7B-Instruct,structured,500,500,500,0.452,0.5859877734877735,0.7678571428571429,0.41216216216216217

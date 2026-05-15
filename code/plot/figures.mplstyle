@@ -1,0 +1,15 @@
+figure.figsize: 6, 3.75
+figure.dpi: 150
+savefig.dpi: 300
+font.size: 9
+axes.labelsize: 9
+axes.titlesize: 9
+xtick.labelsize: 8
+ytick.labelsize: 8
+legend.fontsize: 8
+axes.spines.top: False
+axes.spines.right: False
+axes.grid: True
+grid.alpha: 0.25
+grid.linewidth: 0.5
+savefig.bbox: tight

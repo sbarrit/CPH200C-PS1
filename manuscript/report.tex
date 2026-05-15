@@ -1,0 +1,120 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!50!black,citecolor=black}
+\usepackage{parskip}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+
+\graphicspath{{figures/}}
+
+\title{Problem Set 1 --- CPH 200C}
+\author{Sami Barrit}
+\date{May 14, 2026}
+
+\begin{document}
+\maketitle
+
+\textbf{1.1.}~~On the 101{,}763 prepared encounters, the overall 30-day readmission rate is 11.16\%. Age is the strongest demographic correlate: the rate peaks at 14.24\% in the 20--30 band and the four oldest decades all sit at or above the cohort mean. Gender separates by less than a fifth of a percentage point with overlapping intervals. Race differences are modest among the two largest groups (Caucasian and African-American, both near 11.3\%) and trend lower for smaller groups, all of which carry wide intervals (Figure~\ref{fig:demographics}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\textwidth]{readmission_by_demographics.pdf}
+\caption{Thirty-day readmission rate by age, gender, and race. Error bars are 95\% Wald binomial intervals; dashed line marks the cohort mean.}
+\label{fig:demographics}
+\end{figure}
+
+\textbf{1.2.}~~I compared three model classes on patient-grouped train/validation/test splits across five seeds. The linear class is a logistic regression with L2 regularization built on the feature engineering of Strack \emph{et al.} (2014): age aggregated into the broad bands their analysis identifies, ICD-9 diagnoses collapsed into nine clinically meaningful groups, two heavily-missing covariates dropped, missing categoricals kept as an explicit ``Missing'' level rather than imputed, and the pairwise interactions their study reports as significant constructed prior to one-hot encoding. The tree class is a histogram gradient-boosted classifier using the same diagnosis grouping with native handling of categoricals and missingness. The neural class is a low-capacity two-layer perceptron on the same one-hot matrix as the linear model, kept small following Nestor \emph{et al.} (2019), who report that high-capacity models lose accuracy on tabular electronic-health-record data under drift. Each class was tuned on validation AUC; test AUC is summarized across the five seeds with a paired Student-$t$ interval.
+
+The gradient-boosted tree wins by a small but consistent margin, and its confidence interval does not overlap with either of the other two; the neural and linear intervals overlap fully (Table~\ref{tab:model_perf}, Figure~\ref{fig:model_auc}). All three classes meet the assignment's expected range. I selected the tree as the best overall model: it carries the highest mean, near-zero between-seed variance, and the lightest feature-engineering burden, since its native categorical handling absorbs most of the preprocessing the linear model needs. The linear model's contribution is interpretive rather than predictive. Most of its largest coefficients are interaction terms, concentrating in the same families that Strack \emph{et al.}'s inferential analysis identifies as significant --- discharge disposition crossed with medical specialty, race, or length of stay. The headline interaction from their study, HbA1c crossed with primary diagnosis, does not enter our top coefficients; HbA1c was sparsely measured in both cohorts, leaving the corresponding dummy small and shrunk under regularization.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Test AUC by model class, mean $\pm$ 95\% paired Student-$t$ interval across five seeds.}
+\label{tab:model_perf}
+\begin{tabular}{lccc}
+\toprule
+Model class & Mean test AUC & 95\% CI & Between-seed std \\
+\midrule
+Gradient-boosted tree & \textbf{0.6768} & 0.6756 -- 0.6780 & 0.0010 \\
+Neural network & 0.6695 & 0.6639 -- 0.6751 & 0.0045 \\
+Linear (LR + interactions) & 0.6661 & 0.6611 -- 0.6710 & 0.0040 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\textwidth]{model_auc.pdf}
+\caption{Test AUC by model class.}
+\label{fig:model_auc}
+\end{figure}
+
+\textbf{1.3.}~~I deployed Qwen 2.5 7B Instruct, an open-weights instruction-tuned model, on a single A10G GPU through Modal and queried it zero-shot on a stratified 500-encounter subsample of one test split, preserving the cohort prevalence. Each encounter was sent under three prompt formats sharing identical feature content (the same seventeen variables, with UCI numeric codes pre-decoded into plain-English labels in every format): a sorted JSON payload (\emph{structured}), a comma-joined prose list (\emph{natural language}), and a five-sentence clinical case presentation (\emph{clinical vignette}). I substituted the vignette for the prompt's example ``abbreviations'' variant to test whether medical-narrative prose activates the model's pretraining priors more strongly than data-dump encodings. Every response was a parseable JSON object with a binary prediction and a confidence in $[0, 1]$; the per-encounter score is the confidence when the prediction is 1 and its complement otherwise. Confidence intervals use a non-parametric bootstrap rather than the parametric Hanley-McNeil form, which inflates variance when the score takes only a few distinct values (the case here).
+
+The clinical vignette leads in point estimate, structured prompts come second, natural-language third (Table~\ref{tab:llm}, Figure~\ref{fig:llm}). The ranking aligns with the hypothesis that pretraining-distribution match drives surface-form variance, but the bootstrap intervals overlap across adjacent formats, so the rank is consistent without sharp pairwise separation. All three formats trail the trained models from above, by between 0.04 and 0.11 AUC depending on the comparator: the zero-shot generalist does not match a supervised model that has seen labeled data, even under the most favorable encoding. The threshold-derived metrics reveal a calibration shift across formats: the vignette is conservative, predicting readmission less than a fifth of the time and matching the cohort's base-rate accuracy; the other two predict readmission near half the time, trading specificity for sensitivity. AUC is invariant to this shift but threshold selection at deployment is not. The cached responses analyzed here predate a correction to the prompt builder that now decodes the categorical codes in every format; earlier, only the vignette did. The reported magnitudes likely overstate the encoding effect, although the qualitative ordering should survive a re-run.
+
+\begin{table}[h]
+\centering
+\small
+\caption{LLM test performance by prompt format ($n=500$ per format). Intervals are 2{,}000-resample bootstrap.}
+\label{tab:llm}
+\begin{tabular}{lcccc}
+\toprule
+Prompt format & Test AUC & 95\% CI & Sensitivity & Specificity \\
+\midrule
+Clinical vignette & \textbf{0.626} & 0.565 -- 0.680 & 0.179 & 0.937 \\
+Structured & 0.586 & 0.519 -- 0.647 & 0.768 & 0.412 \\
+Natural language & 0.556 & 0.487 -- 0.622 & 0.643 & 0.462 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\textwidth]{llm_vs_trained_auc.pdf}
+\caption{LLM prompt formats vs trained model classes. Trained intervals are paired Student-$t$; LLM intervals are bootstrap.}
+\label{fig:llm}
+\end{figure}
+
+\textbf{1.4.}~~I refit the linear class from above on patients under fifty (the five youngest age bands, about a sixth of the cohort) and scored the resulting model both on younger-only test rows (in-distribution) and on the much larger older-than-fifty population (target distribution). Hyperparameter selection on younger validation rows converged on the same setting across all five seeds. The mean in-distribution AUC is 0.708 ($\pm$ a few hundredths under paired Student-$t$); transferred to the older population, the same model reaches only 0.621 (Figure~\ref{fig:shift_auc}). The two intervals do not overlap and the paired delta excludes zero, so the discrimination loss is unambiguous. Mean predicted probability tracks the observed rate within a few thousandths in both populations, and per-decile calibration tracks the diagonal in both groups (Figure~\ref{fig:calib}); the loss is concentrated in discrimination rather than calibration.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{distribution_shift_auc.pdf}
+\caption{Younger-only linear model evaluated on the younger and older test populations.}
+\label{fig:shift_auc}
+\end{figure}
+
+Three diagnostics localize the shift. The cohort comparison via standardized mean difference for numerics and total-variation distance for categoricals shows the older population materially sicker on average --- they carry more diagnoses, take more medications, and stay in hospital longer --- and the modal primary diagnosis shifts from a residual ``other'' category to circulatory disease. Prior emergency-department visits run the opposite way, with the younger cohort using the emergency department more, consistent with the elevated readmission rate in 20--30-year-olds noted in 1.1 (Figure~\ref{fig:fshift}). Refitting the same architecture on older-only data and comparing coefficients shows that discharge dispositions coded as ``expired'' and ``hospice'' become far more strongly negative in the older fit --- consistent with a competing-risks mechanism in which patients who die in hospital or are discharged to hospice are removed from the readmission denominator before the 30-day window closes. Several discharge-disposition $\times$ medical-specialty and length-of-stay $\times$ medical-specialty interactions flip sign in every seed, suggesting that the relationship between care pathway and readmission differs across the two populations rather than reflecting noise at a single seed.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\textwidth]{distribution_shift_feature_shift.pdf}
+\caption{Largest feature distribution shifts between younger and older. Mechanical age-partition features excluded.}
+\label{fig:fshift}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{distribution_shift_calibration.pdf}
+\caption{Calibration of the younger-only linear model on the two test populations, averaged across five seeds.}
+\label{fig:calib}
+\end{figure}
+
+For the LLM-vs-trained comparison, I scored both on the exact set of encounters Qwen evaluated. On the older subset (just over four hundred encounters), the clinical-vignette LLM matches the younger-fit linear model within statistical noise --- a zero-shot generalist ties a feature-engineered logistic regression when both are asked to extrapolate to the older target distribution, suggesting that the disadvantage of training on the wrong cohort can be large enough to erode the methodological advantage of the supervised model. The younger subset of the LLM sample is too small (fewer than ten readmissions) to support any claim about either scorer's accuracy there: the sample was stratified by outcome rather than by age, and the AUC intervals bracket chance. Two practical points follow. Because the loss sits in discrimination, a population-level monitor would miss it; per-age-stratum AUC surveillance is the minimum needed to detect this kind of shift in production. And because the conditional structure differs across the two populations, importance-weighted reuse of the younger model would not be expected to recover the older relationship; age-stratified training is the more defensible response.
+
+\textbf{2.}~~The FDA's January 2025 draft guidance on AI-enabled medical-device software advances two provisions that matter for any deployed clinical risk model. Subgroup performance becomes a first-class evaluation construct: sponsors are expected to report metrics stratified by patient characteristics, care setting, and acquisition equipment, with a model-card transparency layer exposing per-stratum performance to clinical users and procurement rather than confining it to the regulatory file. The guidance also operationalizes AI as a moving target through a predetermined-change-control mechanism, which lets sponsors specify retraining, recalibration, and input modifications in advance and obtain prospective authorization for them. A hospital surveillance pipeline triggering retraining on per-stratum drift becomes regulatorily tractable under this construct rather than requiring a new submission cycle each time the deployed population moves.
+
+The selected public comment was filed by Wolters Kluwer Health, a clinical-information publisher whose portfolio of point-of-care references, drug-interaction databases, and clinical surveillance tools sits squarely in the low-risk decision-support category whose regulatory status is contested in the draft. The comment advocates two things: that the FDA narrow its prevailing interpretation of the statutory carveout for low-risk decision support back to the plain language of the 21st Century Cures Act, dropping the agency-introduced concepts of automation bias and time-critical decisions; and that active enforcement focus on autonomous generative-AI functions while non-autonomous ones receive enforcement discretion conditional on transparency obligations modeled on existing health-IT and risk-management frameworks. The position tracks the commenter's sector interest. Every line of its business sits in the category it asks to remove from FDA reach, and its competitive moat in physician-authored, source-attributable, evidence-graded content is precisely the moat that wins under a regime where transparency obligations substitute for premarket review. The agentic-versus-non-autonomous boundary is drawn so that the commenter's products sit cleanly on the unregulated side, and a physician survey commissioned by the company is presented as market evidence that the transparency obligations it proposes are what clinicians already demand --- a market test its own products are built to pass while general-purpose models embedded in electronic health records are not.
+
+\textbf{3.}~~Approximately 10 hours. I used LLM agents for code drafting, refactoring, and debugging, and for literature-review synthesis and report drafting.
+
+\end{document}
